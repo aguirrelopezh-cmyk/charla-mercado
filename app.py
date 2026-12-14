@@ -1,7 +1,7 @@
 """Charla de Inversión · Mercado en vivo (versión pública).
 
 Lee SOLO pestañas publicadas en la web (archivo CSV público):
-MAPA PUBLICO, DolarPublico, WEB PUBLICA y RF PUBLICA. No usa la llave de la
+MAPA PUBLICO, DolarPublico, WEB PUBLICA, RF PUBLICA e INFORME PUBLICO. No usa la llave de la
 planilla, así que no puede ver la cartera ni ningún monto personal.
 """
 
@@ -26,6 +26,7 @@ GIDS = {
     "dolar": 1963614617,    # DolarPublico
     "web": 778001,          # WEB PUBLICA
     "rf": 900105,           # RF PUBLICA (renta fija, solo datos de mercado)
+    "informe": 900106,      # INFORME PUBLICO (informes 10, 13 y 18:30 hs)
 }
 
 COLORES_RF = {"Ley NY": "#12304f", "Ley Arg": "#229ed9", "ON": "#e08a1e",
@@ -331,10 +332,31 @@ with col_a:
     st.markdown('<span class="nota">Los datos se refrescan cada 10 minutos '
                 'o con el botón.</span>', unsafe_allow_html=True)
 
-tab_mapa, tab_macro, tab_sen, tab_bal, tab_rf = st.tabs(
-    ["🗺️ Mercado hoy", "🌎 Macro", "🚦 Señales del día",
+tab_inf, tab_mapa, tab_macro, tab_sen, tab_bal, tab_rf = st.tabs(
+    ["📰 Informe diario", "🗺️ Mercado hoy", "🌎 Macro", "🚦 Señales del día",
      "📑 Balances y noticias", "🏦 Renta fija"]
 )
+
+# ── Informe diario (10 hs, 13 hs y 18:30 hs) ──────────────────────────────
+with tab_inf:
+    st.markdown('<div class="ctx">Tres informes por día hábil: '
+                '<b>pre-apertura</b> (10 hs), <b>media rueda</b> (13 hs) y '
+                '<b>cierre</b> (18:30 hs), hora de Argentina.</div>',
+                unsafe_allow_html=True)
+    try:
+        raw_inf = leer("informe")
+        filas = [r for r in raw_inf.iloc[1:].values.tolist()
+                 if len(r) >= 3 and str(r[2]).strip()]
+    except Exception:
+        filas = []
+        st.warning("No pude leer el informe en este momento. "
+                   "Probá de nuevo en unos minutos.")
+    if not filas and not st.session_state.get("_inf_warn"):
+        st.info("Todavía no hay informe publicado hoy.")
+    for i, r in enumerate(filas):
+        turno, cuando, texto = str(r[0]), str(r[1]), str(r[2])
+        with st.expander(f"{turno} · {cuando}", expanded=(i == len(filas) - 1)):
+            st.text(texto)
 
 # ── Mercado hoy ───────────────────────────────────────────────────────────
 with tab_mapa:
